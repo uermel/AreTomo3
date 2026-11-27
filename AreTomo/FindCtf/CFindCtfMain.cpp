@@ -54,14 +54,15 @@ void CFindCtfMain::DoIt(int iNthGpu)
 	this->Clean();
 	m_iNthGpu = iNthGpu;
 	mInit(false);
-	//-----------------
-	mGenAvgSpects(0.0f, 0.0f, 100.0f);
+	//---------------------------
+	float afTiltRange[] = {-90.0f, 90.0f};
+	mGenAvgSpects(afTiltRange, 0.0f, 0.0f);
 	printf("GPU %d: initial estimation of tilt series CTF, "
 	   "please wait ......\n\n", m_iNthGpu);
-	//-----------------
+	//---------------------------
 	mDoTilts();
 	//mRefineTilts();
-	//-----------------
+	//---------------------------
 	MD::CCtfResults* pCtfRes = MD::CCtfResults::GetInstance(m_iNthGpu);
 	pCtfRes->DisplayAll();
 	printf("GPU %d: initial estimation of tilt series CTF, "
@@ -96,21 +97,25 @@ void CFindCtfMain::mInit(bool bRefine)
 }
 
 void CFindCtfMain::mGenAvgSpects
-(	float fTiltOffset, 
-	float fBetaOffset,
-	float fMaxTilt
+(	float* pfTiltRange,
+	float fTiltOffset, 
+	float fBetaOffset
 )
 {	mCleanSpects();
+	float afTiltRange[] = {-100.0f, 100.0f};
+	if(pfTiltRange != 0L) memcpy(afTiltRange, pfTiltRange, sizeof(float) * 2);
+	//---------------------------
 	m_ppfHalfSpects = new float*[m_iNumTilts];
 	memset(m_ppfHalfSpects, 0, sizeof(float*) * m_iNumTilts);
-	//-----------------
+	//---------------------------
 	MD::CCtfResults* pCtfRes = MD::CCtfResults::GetInstance(m_iNthGpu);
 	bool bRaw = true, bToHost = true;
-	//-----------------
+	//---------------------------
 	for(int i=0; i<m_iNumTilts; i++)
-	{	float fTilt = fabs(pCtfRes->GetTilt(i));
-		if(fTilt > fMaxTilt) continue;
-		//----------------	
+	{	float fTilt = pCtfRes->GetTilt(i);
+		if(fTilt < afTiltRange[0]) continue;
+		if(fTilt > afTiltRange[1]) continue;
+		//-------------------	
 		m_pFindCtf2D->GenHalfSpectrum(i, fTiltOffset, fBetaOffset);
 		m_ppfHalfSpects[i] = m_pFindCtf2D->GetHalfSpect(!bRaw, bToHost);
 	}
@@ -123,14 +128,15 @@ void CFindCtfMain::mDoTilts(void)
 	m_pFindCtf2D->SetHalfSpect(m_ppfHalfSpects[iZeroTilt]);
 	m_pFindCtf2D->Do2D();
 	mGetResults(iZeroTilt);
+	float fRefScore = m_pFindCtf2D->m_fScore;
 	//---------------------------
 	float fAstMag = CFindCtfHelp::CalcAstRatio(
 	   m_pFindCtf2D->m_fDfMin,
 	   m_pFindCtf2D->m_fDfMax);
-	float afRangeDF[] = {m_pFindCtf2D->m_fDfMin, 10000.0f};
-	float afRangeAM[] = {fAstMag, 0.0f};
+	float afRangeDF[] = {m_pFindCtf2D->m_fDfMin, 30000.0f};
+	float afRangeAM[] = {fAstMag, 0.01f};
 	float afRangeAA[] = {m_pFindCtf2D->m_fAstAng, 0.0f};
-	float afRangePP[] = {m_pFindCtf2D->m_fExtPhase, 30.0f};
+	float afRangePP[] = {m_pFindCtf2D->m_fExtPhase, 40.0f};
 	//---------------------------
 	for(int i=0; i<m_iNumTilts; i++)
 	{	if(i == iZeroTilt) continue;

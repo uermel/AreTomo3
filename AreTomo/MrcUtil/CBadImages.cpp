@@ -121,9 +121,9 @@ void CBadImages::AddBadImg(int iFrmIdx)
 //    file in here.
 // 2. iFrmIdx is zero based, iSecIdx is 1 based. If they are the
 //    same, add 1 to iSecIdx.
-// 3. Also used by CRemoveDarkFrames and CDetectBadShifts. Entries
+// 3. Also used by CRemoveBadImages and CDetectBadShifts. Entries
 //    are kept in ascending order of iFrmIdx and duplicates are
-//    ignored, since CRemoveDarkFrames::mRemoveSeries removes frames
+//    ignored, since CRemoveBadImages::mRemoveSeries removes frames
 //    from the last entry to the first.
 //--------------------------------------------------------------------
 void CBadImages::AddBadImg(int iFrmIdx, int iSecIdx, float fTilt)

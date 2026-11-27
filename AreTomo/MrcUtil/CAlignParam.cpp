@@ -268,14 +268,6 @@ int CAlignParam::FindRefFrame(void)
 	afMeanShift[0] /= iCount;
 	afMeanShift[1] /= iCount;
 
-	// using zero-tilt frame as reference if the mean shift is small
-	double dMeanS = sqrtf(afMeanShift[0] * afMeanShift[1] +
-	   afMeanShift[1] * afMeanShift[1]);
-	if(dMeanS <= 500)
-	{	m_iRefFrm = this->GetFrameIdxFromTilt(0.0f);
-		float fRefTilt = this->GetTilt(m_iRefFrm);
-		return m_iRefFrm;
-	}
 	// find the frame whose shift is closest to the mean
 	float fMinShift = (float)1e30;
 	m_iRefFrm = -1;
@@ -349,7 +341,7 @@ void CAlignParam::SortBySecIndex(void)
 	}
 }
 
-void CAlignParam::RemoveDarkFrames(void)
+void CAlignParam::RemoveBadImages(void)
 {
 	CBadImages* pDarkFrames = CBadImages::GetInstance(m_iNthGpu);
 	int iNumDarks = pDarkFrames->m_iNumBads;
@@ -384,6 +376,51 @@ void CAlignParam::RemoveDarkFrames(void)
 	m_pfShiftXs = pfShiftXs;
 	m_pfShiftYs = pfShiftYs;
 	m_iNumFrames = iNumFrms;
+}
+
+//--------------------------------------------------------------------
+// 1. Remove the entry at iFrame (current frame index, not the raw
+//    index) from all per-frame arrays, including tilt axes.
+// 2. Arrays are reallocated so that m_pfShiftYs stays contiguous
+//    with m_pfShiftXs, as assumed by GetCopy and Set.
+// 3. m_iRefFrm is adjusted to keep pointing at the same image.
+//--------------------------------------------------------------------
+void CAlignParam::RemoveFrame(int iFrame)
+{
+	if(iFrame < 0 || iFrame >= m_iNumFrames) return;
+	int iNumFrms = m_iNumFrames - 1;
+	//-----------------
+	int* piSecIdx = new int[iNumFrms];
+	float* pfTilts = new float[iNumFrms];
+	float* pfTiltAxis = new float[iNumFrms];
+	float* pfShiftXs = new float[iNumFrms * 2];
+	float* pfShiftYs = &pfShiftXs[iNumFrms];
+	//-----------------
+	int k = 0;
+	for(int i=0; i<m_iNumFrames; i++)
+	{	if(i == iFrame) continue;
+		piSecIdx[k] = m_piSecIndex[i];
+		pfTilts[k] = m_pfTilts[i];
+		pfTiltAxis[k] = m_pfTiltAxis[i];
+		pfShiftXs[k] = m_pfShiftXs[i];
+		pfShiftYs[k] = m_pfShiftYs[i];
+		k += 1;
+	}
+	//-----------------
+	delete[] m_piSecIndex;
+	delete[] m_pfTilts;
+	delete[] m_pfTiltAxis;
+	delete[] m_pfShiftXs;
+	//-----------------
+	m_piSecIndex = piSecIdx;
+	m_pfTilts = pfTilts;
+	m_pfTiltAxis = pfTiltAxis;
+	m_pfShiftXs = pfShiftXs;
+	m_pfShiftYs = pfShiftYs;
+	m_iNumFrames = iNumFrms;
+	//-----------------
+	if(m_iRefFrm > iFrame) m_iRefFrm -= 1;
+	else if(m_iRefFrm == iFrame) m_iRefFrm = -1;
 }
 
 CAlignParam* CAlignParam::GetCopy(void)

@@ -71,7 +71,8 @@ public:
 	void ResetShift(void);
 	void SortByTilt(void);
 	void SortBySecIndex(void);
-	void RemoveDarkFrames(void);
+	void RemoveBadImages(void);
+	void RemoveFrame(int iFrame); // current frame index
 	//-----------------
 	CAlignParam* GetCopy(void);
 	CAlignParam* GetCopy(int iStartFm, int iNumFms);
@@ -182,11 +183,11 @@ private:
 	static int m_iNumGpus;
 };
 
-class CRemoveDarkFrames
+class CRemoveBadImages
 {
 public:
-	CRemoveDarkFrames(void);
-	~CRemoveDarkFrames(void);
+	CRemoveBadImages(void);
+	~CRemoveBadImages(void);
 	void Setup(int iNthGpu);
 	void Detect(float fThreshold);
 	void Remove(void);
@@ -340,6 +341,39 @@ private:
 	float* m_pfLooErrs;    // [N*2] leave-one-out trend error x, y
 	float m_fTrendSigma;
 	bool* m_pbBadImgs;
+};
+
+//-------------------------------------------------------------------
+// CDetectLargeShifts: after global alignment, find high-tilt images
+// whose global shifts are too large to be trusted.
+// 1. Only images with |tilt| > 40 degrees are tested.
+// 2. An image is flagged if its shift magnitude sqrt(sx^2 + sy^2)
+//    exceeds 0.1 * min(Nx, Ny) / cos(tilt), where Nx, Ny are the
+//    image dimensions and shifts are relative to the reference frame.
+// 3. Flagged images are added to CBadImages (raw frame indices) and
+//    removed from all tilt series and from CAlignParam. CCtfResults
+//    is still raw-indexed at this point and is pruned later by
+//    CCtfResults::RemoveDarkCTFs.
+// 4. Must be called after CRemoveBadImages::Remove, i.e. the tilt
+//    series and CAlignParam hold only the remaining images sorted
+//    by tilt angle.
+//-------------------------------------------------------------------
+class CDetectLargeShifts
+{
+public:
+	CDetectLargeShifts(void);
+	~CDetectLargeShifts(void);
+	void DoIt(int iNthGpu);
+private:
+	void mClean(void);
+	bool mMapRawIdxs(void);
+	int mFlagImages(void);
+	void mRemoveImages(void);
+	//-----------------
+	int m_iNthGpu;
+	int m_iNumFrms;     // number of images in current tilt series
+	int* m_piRawIdxs;   // current frame index -> raw frame index
+	bool* m_pbBadImgs;  // flags of current frames
 };
 
 class CCalcStackStats

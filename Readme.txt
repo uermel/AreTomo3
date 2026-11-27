@@ -802,3 +802,17 @@ AreTomo3 2.3.6 [11-14-2026]
       can use larger range, the detection may become less reliable because it
       does not consider image stretching. The default is [-20, 20].
       -BadTiltRange 0 disables this function.
+
+AreTomo3 2.3.7 [11-24-2026]
+---------------------------
+1. Changes:
+   1) Rename DarkFrame to BadImage in relevant files in CAlignParam, 
+      CRemoveDarkFrames, and CAreTomoMain.
+   2) Expanded TiltSeries_Metrics.csv with a new last column Bad_Tilts and
+      All_Tilts. Bad_Tilts refers to the number of bad images recorded in 
+      AreTomo/MrcUtil/CBadImages.cpp (dark images and those detected by 
+      CDetectBadShifts and CDetectLargeShifts). All_Tilts refers to the total
+      tilt images from the data collection.
+   3) Revised the measurement of pre-tilt offset. The previous version measures
+      a fixed low-tilt images. This one chooses a subset based on the corrected
+      low-tilt range, which changes iteration by iteration.

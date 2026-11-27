@@ -54,6 +54,7 @@ void CTsMetrics::DeleteInstances(void)
 
 CTsMetrics::CTsMetrics(void)
 {
+	m_iBadTilts = 0;
 }
 
 CTsMetrics::~CTsMetrics(void)
@@ -69,6 +70,7 @@ void CTsMetrics::BuildMetrics(void)
         mGetBadPatches();
         mGetTiltAxis();
         mGetCTF();
+        mGetBadTilts();
 }
 
 void CTsMetrics::Save(void)
@@ -152,6 +154,17 @@ void CTsMetrics::mGetCTF(void)
 	m_fBetaOffset = pCtfRes->m_fBetaOffset;
 }
 
+//--------------------------------------------------------------------
+// Number of bad images (dark images plus those flagged by
+// CDetectBadShifts and CDetectLargeShifts) recorded in CBadImages.
+//--------------------------------------------------------------------
+void CTsMetrics::mGetBadTilts(void)
+{
+	MAM::CBadImages* pBadImages = MAM::CBadImages::GetInstance(m_iNthGpu);
+	m_iBadTilts = pBadImages->m_iNumBads;
+	m_iAllTilts = pBadImages->m_aiRawStkSize[2];
+}
+
 void CTsMetrics::mOpenFile(void)
 {
 	char acFile[256] = {'\0'};
@@ -192,7 +205,7 @@ void CTsMetrics::mOpenFile(void)
 	   	   "Global_Shift(Pix),Bad_Patch_Low,Bad_Patch_All,"
    	   	   "Defocus(A),ExtPhase(Deg),CTF_Res(A),CTF_Score,"
 		   "DF_Hand,Pix_Size(A),"
-	   	   "Cs(nm),Kv,Alpha0,Beta0\n");
+	   	   "Alpha0,Beta0,Bad_Tilts, All_Tilts\n");
 	}
 }
 
@@ -201,10 +214,11 @@ void CTsMetrics::mSave(void)
 	CInput* pInput = CInput::GetInstance();
 	fprintf(m_pFile, "%s, %6d, %6.2f, %8.2f, %5.2f," 
 	   "%5.2f, %8.1f, %5.1f, %5.2f, %7.4f," 
-	   "%2d, %5.2f, %.1f, %3d, %.1f, %.1f\n", 
-	   m_acMrcName, m_iThickness, m_fTiltAxis, m_fGlobalShift, 
-	   m_fBadPatchLow, m_fBadPatchAll, m_fDfMean, m_fExtPhase, 
-	   m_fCtfRes, m_fCtfScore, m_iDfHand, m_fPixSize, 
-	   pInput->m_fCs, pInput->m_iKv, m_fAlphaOffset, m_fBetaOffset);
+	   "%2d, %5.2f, %.1f, %.1f, %3d, %3d\n",
+	   m_acMrcName, m_iThickness, m_fTiltAxis, m_fGlobalShift,
+	   m_fBadPatchLow, m_fBadPatchAll, m_fDfMean, m_fExtPhase,
+	   m_fCtfRes, m_fCtfScore, m_iDfHand, m_fPixSize,
+	   m_fAlphaOffset, m_fBetaOffset,
+	   m_iBadTilts, m_iAllTilts);
       	fflush(m_pFile);
 }	

@@ -6,18 +6,18 @@
 
 using namespace McAreTomo::AreTomo::MrcUtil;
 
-CRemoveDarkFrames::CRemoveDarkFrames(void)
+CRemoveBadImages::CRemoveBadImages(void)
 {
 	m_pfMeans = 0L;
 	m_pfStds = 0L;
 }
 
-CRemoveDarkFrames::~CRemoveDarkFrames(void)
+CRemoveBadImages::~CRemoveBadImages(void)
 {
 	if(m_pfMeans != 0L) delete[] m_pfMeans;
 }
 
-void CRemoveDarkFrames::Setup(int iNthGpu)
+void CRemoveBadImages::Setup(int iNthGpu)
 {
 	m_iNthGpu = iNthGpu;
 	//-----------------
@@ -29,14 +29,14 @@ void CRemoveDarkFrames::Setup(int iNthGpu)
 	pDarkFrames->Setup(pTiltSeries);
 }
 
-void CRemoveDarkFrames::Detect(float fThreshold)
+void CRemoveBadImages::Detect(float fThreshold)
 {
 	m_fThreshold = fThreshold;
 	mCalcStats();
 	mDetect();
 }
 
-void CRemoveDarkFrames::Remove(void)
+void CRemoveBadImages::Remove(void)
 {
 	CBadImages* pDarkFrames = CBadImages::GetInstance(m_iNthGpu);
 	int iNumSeries = MD::CAlnSums::m_iNumSums;
@@ -46,10 +46,10 @@ void CRemoveDarkFrames::Remove(void)
 	}
 	//-----------------
 	CAlignParam* pAlnParam = CAlignParam::GetInstance(m_iNthGpu);
-	pAlnParam->RemoveDarkFrames();	
+	pAlnParam->RemoveBadImages();	
 }
 
-void CRemoveDarkFrames::mDetect(void)
+void CRemoveBadImages::mDetect(void)
 {
 	MD::CTsPackage* pPackage = MD::CTsPackage::GetInstance(m_iNthGpu);
 	MD::CTiltSeries* pTiltSeries = pPackage->GetSeries(0);
@@ -87,7 +87,7 @@ void CRemoveDarkFrames::mDetect(void)
 	}
 }
 
-void CRemoveDarkFrames::mRemoveSeries(int iSeries)
+void CRemoveBadImages::mRemoveSeries(int iSeries)
 {
 	MD::CTsPackage* pPackage = MD::CTsPackage::GetInstance(m_iNthGpu);
 	MD::CTiltSeries* pTiltSeries = pPackage->GetSeries(iSeries);
@@ -113,7 +113,7 @@ void CRemoveDarkFrames::mRemoveSeries(int iSeries)
 	if(pcLog != 0L) delete[] pcLog;
 }
 
-void CRemoveDarkFrames::mCalcStats(void)
+void CRemoveBadImages::mCalcStats(void)
 {
 	MD::CTsPackage* pPackage = MD::CTsPackage::GetInstance(m_iNthGpu);
 	MD::CTiltSeries* pTiltSeries = pPackage->GetSeries(0);

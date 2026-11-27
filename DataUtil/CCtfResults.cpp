@@ -251,12 +251,17 @@ float CCtfResults::GetTsScore(void)
 	return fScore;
 }
 
-float CCtfResults::GetLowTiltScore(float fLowTilt)
+float CCtfResults::GetScore(float* pfTiltRange)
 {	
+	float afTiltRange[] = {-90.0f, 90.0f};
+	if(pfTiltRange != 0L) memcpy(afTiltRange, pfTiltRange, sizeof(float) * 2);
+	//---------------------------
 	float fSum = 0.0f;
 	int iCount = 0;
 	for(int i=0; i<m_iNumImgs; i++)
-	{	if(fabs(this->GetTilt(i)) > fLowTilt) continue;
+	{	float fTilt = this->GetTilt(i);
+		if(fTilt < afTiltRange[0]) continue;
+		if(fTilt > afTiltRange[1]) continue;
 		fSum += this->GetScore(i);
 		iCount += 1;
 	}

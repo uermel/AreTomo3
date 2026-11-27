@@ -987,9 +987,9 @@ public:
 protected:
 	void mInit(bool bRefine);
 	void mGenAvgSpects
-	( float fTiltOffset, 
-	  float fBetaOffset, 
-	  float fMaxTilt
+	( float* pfTiltRange,
+	  float fTiltOffset, 
+	  float fBetaOffset
 	);
 	void mCleanSpects(void);
 	//-----------------
@@ -1019,7 +1019,7 @@ public:
 private:
 	void mFindHandedness(void);
 	void mRefineOffset(float fStep, int iNumSteps, bool bBeta);
-	float mRefineCTF(int iKind);
+	float mRefineCTF(float* pfTiltRange);
 	//---------------------------
 	float m_fTiltOffset;
 	float m_fBetaOffset;

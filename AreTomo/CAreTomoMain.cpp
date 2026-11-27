@@ -103,7 +103,7 @@ void CAreTomoMain::mDoFull(void)
 	mRemoveSpikes();	
 	mMassNorm();
 	//-----------------
-	mRemoveDarkFrames();
+	mRemoveBadImages();
 	//-----------------
 	mAlign();
 	mSaveAlignment();
@@ -140,8 +140,8 @@ void CAreTomoMain::mSkipAlign(void)
 	CInput* pInput = CInput::GetInstance();
 	CAtInput* pAtInput = CAtInput::GetInstance();
 	//-----------------
-	MAM::CRemoveDarkFrames remDarkFrames;
-        remDarkFrames.Setup(m_iNthGpu);
+	MAM::CRemoveBadImages remBadImages;
+        remBadImages.Setup(m_iNthGpu);
 	//---------------------------------------------------------
 	// 1) When loading alignment file is successful, the dark
 	// frames are saved in CBadImages. 2) CAlignParam and
@@ -157,7 +157,7 @@ void CAreTomoMain::mSkipAlign(void)
 	bool bInDir = true;
 	loadCtfResults.DoIt(m_iNthGpu, bInDir);
 	//-----------------
-	remDarkFrames.Remove();
+	remBadImages.Remove();
 	mRemoveDarkCtfs();
 	//-----------------
 	mRemoveSpikes();
@@ -181,8 +181,8 @@ void CAreTomoMain::mSkipAlign(void)
 //--------------------------------------------------------------------
 void CAreTomoMain::mRotateTiltAxis180(void)
 {
-	MAM::CRemoveDarkFrames remDarkFrames;
-        remDarkFrames.Setup(m_iNthGpu);
+	MAM::CRemoveBadImages remBadImages;
+        remBadImages.Setup(m_iNthGpu);
 	//---------------------------
 	MAM::CLoadAlignFile loadAlnFile;
         bool bLoaded = loadAlnFile.DoIt(m_iNthGpu);
@@ -199,7 +199,7 @@ void CAreTomoMain::mRotateTiltAxis180(void)
 	FindCtf::CSaveCtfResults saveCtfRes;
         saveCtfRes.DoFittings(m_iNthGpu);
 	//---------------------------
-	remDarkFrames.Remove();
+	remBadImages.Remove();
 	//-----------------
 	MAM::CAlignParam* pAlnParam = sGetAlignParam(m_iNthGpu);
 	float fTiltAxis = pAlnParam->GetTiltAxis(0);
@@ -216,8 +216,8 @@ void CAreTomoMain::mRotateTiltAxis180(void)
         pAtInput->m_iOutImod = iOutImod;
 	//-----------------
 	if(pAtInput->m_iOutImod == 3) // for aligned tilt series
-	{	MAM::CRemoveDarkFrames remDarkFrames;
-		remDarkFrames.Setup(m_iNthGpu);
+	{	MAM::CRemoveBadImages remBadImages;
+		remBadImages.Setup(m_iNthGpu);
 	}
 	mSetupTsCorrection();
 	mSaveForImod();
@@ -236,8 +236,8 @@ void CAreTomoMain::mRotateTiltAxis180(void)
 //--------------------------------------------------------------------
 void CAreTomoMain::mEstimateCtf(void)
 {
-	MAM::CRemoveDarkFrames remDarkFrames;
-        remDarkFrames.Setup(m_iNthGpu);
+	MAM::CRemoveBadImages remBadImages;
+        remBadImages.Setup(m_iNthGpu);
 	//-----------------
 	MAM::CLoadAlignFile loadAlnFile;
         bool bLoaded = loadAlnFile.DoIt(m_iNthGpu);
@@ -261,19 +261,19 @@ void CAreTomoMain::mEstimateCtf(void)
 	mAlignCTF();	
 }
 
-void CAreTomoMain::mRemoveDarkFrames(void)
+void CAreTomoMain::mRemoveBadImages(void)
 {
 	CAtInput* pAtInput = CAtInput::GetInstance();
-	MAM::CRemoveDarkFrames remDarkFrames;
-	remDarkFrames.Setup(m_iNthGpu);
-	remDarkFrames.Detect(pAtInput->m_fDarkTol);
+	MAM::CRemoveBadImages remBadImages;
+	remBadImages.Setup(m_iNthGpu);
+	remBadImages.Detect(pAtInput->m_fDarkTol);
 	//-----------------------------------------------
 	// Low-tilt images with large shifts relative to
 	// their neighbors are treated as dark images.
 	//-----------------------------------------------
 	MAM::CDetectBadShifts detectBadShifts;
 	detectBadShifts.DoIt(m_iNthGpu, pAtInput->m_afBadTiltRange);
-	remDarkFrames.Remove();
+	remBadImages.Remove();
 }
 
 void CAreTomoMain::mRemoveDarkCtfs(void)
@@ -397,6 +397,14 @@ void CAreTomoMain::mAlign(void)
 	pParam->m_fXcfSize = 2048.0f;
 	//---------------------------
 	mRefineAlign();
+	//-----------------------------------------------
+        // High-tilt images (|tilt| > 40 deg) whose shifts
+        // exceed 10% of image size / cos(tilt) are added
+        // to CBadImages and removed before patch align.
+        //-----------------------------------------------
+        MAM::CDetectLargeShifts detectLargeShifts;
+        detectLargeShifts.DoIt(m_iNthGpu);
+	//---------------------------
 	mCalcThickness();
 	mRefineAlign();
 	//---------------------------

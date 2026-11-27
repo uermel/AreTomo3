@@ -288,7 +288,7 @@ public:
 	float GetExtPhase(int iImage);
 	float GetScore(int iImage);
 	float GetTsScore(void);
-	float GetLowTiltScore(float fLowTilt);
+	float GetScore(float* pfTiltRange);
 	float GetPixSize(int iImage);
 	float GetCtfRes(int iImage);
 	float* GetSpect(int iImage, bool bClean);
