@@ -816,3 +816,26 @@ AreTomo3 2.3.7 [11-24-2026]
    3) Revised the measurement of pre-tilt offset. The previous version measures
       a fixed low-tilt images. This one chooses a subset based on the corrected
       low-tilt range, which changes iteration by iteration.
+
+Defocus handedness fix (on top of 2.3.7; version number to be assigned) [12-02-2026]
+-------------------------------------------------------------------------------------
+1. Bug fixes:
+   1) FindCtf/CGenAvgSpectrum.cpp: tile spectra are rescaled by
+      sqrt(D_tile / D_center). The previous factor sqrt(D_center / D_tile) moved
+      the Thon rings away from those of the central defocus, so the hand test
+      in CRefineCtfMain::mFindHandedness returned the opposite hand.
+   2) dfHand is h in D = D_c + h * deltaZ * pix (CTiltInducedZ), the same h as
+      Relion-5's rlnTomoHand. Underfocus increases along the beam, hence the
+      coordinate system whose z-axis points to the electron source has h = -1.
+      CAreTomoMain::mFindCtf rotates the tilt axis by 180 degree when the test
+      returns 1 and sets dfHand -1. The final tilt axis is the same as before.
+   3) FindCtf/CCorrImgCtf.cpp: the local CTF correction applies
+      D = D_c + dfHand * deltaZ. It applied D_c + deltaZ before, i.e. the
+      defocus gradient had the wrong sign in CTF-corrected tomograms.
+2. Changes:
+   1) _CTF.txt column 8 is dfHand relative to the tilt axis in the .aln file
+      (-1 normally), saved after the axis decision; the header names it.
+      _CTF.txt files of earlier versions are read with dfHand -1.
+      TiltSeries_Metrics.csv DF_Hand is -1 normally.
+   2) Without the 180-degree rotation (-TiltAxis x -1, or -Cmd 3 which does
+      not save the .aln) the measured dfHand is kept and applied.
