@@ -174,8 +174,11 @@ float CCorrImgCtf::mCalcDeltaZ(int iTile)
 }
 
 //--------------------------------------------------------------------
-// Defocus handedness has been determined and encoded into tilt axis.
-// No need to take it into accound again.
+// 1. Local defocus D = D_c + h * deltaZ (in pixels) with h the
+//    defocus handedness relative to the tilt axis in use, which is
+//    -1 (z-axis to the electron source) unless the user disabled
+//    the 180-degree axis correction. See CAreTomoMain::mFindCtf
+//    and CTiltInducedZ.
 //--------------------------------------------------------------------
 void CCorrImgCtf::mCorrectCTF(int iTile)
 {
@@ -186,7 +189,7 @@ void CCorrImgCtf::mCorrectCTF(int iTile)
 	float fDfSigma = m_pImgCtfParam->GetDfSigma(!bAngstrom);
 	float fRatio = fDfSigma / fDfMean;
 	//-----------------
-	fDfMean = fDfMean + fDeltaZ; 
+	fDfMean = fDfMean + m_iDfHand * fDeltaZ;
 	fDfSigma = fDfMean * fRatio;
 	float fDfMin = fDfMean - fDfSigma;
 	float fDfMax = fDfMean + fDfSigma;

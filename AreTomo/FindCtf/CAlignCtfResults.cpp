@@ -49,15 +49,17 @@ void CAlignCtfResults::mAlignCtf(int iImage)
 	if(fAzimuth < 0) fAzimuth += 360.0f;
 	pCtfResults->SetAzimuth(iImage, fAzimuth);
 	//-----------------------------------------------
-	// 1) Be consistent with CCorrImgCtf.cpp.
-	// Positive delta z makes less under-focus.
+	// 1) Defocus at the aligned image center, which
+	// is at afShift in the raw image. Be consistent
+	// with CCorrImgCtf.cpp: D = D_c + h * deltaZ * pix
+	// with deltaZ = -fX * tan(tilt) (CTiltInducedZ).
 	//-----------------------------------------------
 	float fPixSize = pCtfResults->GetPixSize(iImage);
 	float fCosTx = (float)cos(fTiltAxis * s_fD2R);
 	float fSinTx = (float)sin(fTiltAxis * s_fD2R);
 	float fX = afShift[0] * fCosTx + afShift[1] * fSinTx;
-	float fZ = fX * (float)tan(fTilt * s_fD2R);
-	float fDeltaF = fZ * fPixSize;
+	float fZ = -fX * (float)tan(fTilt * s_fD2R);
+	float fDeltaF = pCtfResults->m_iDfHand * fZ * fPixSize;
 	//-----------------
 	float fDfMin = pCtfResults->GetDfMin(iImage);
 	float fDfMax = pCtfResults->GetDfMax(iImage);

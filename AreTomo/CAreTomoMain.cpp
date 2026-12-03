@@ -175,9 +175,10 @@ void CAreTomoMain::mSkipAlign(void)
 //    180 degree. This function is used to correct the legacy issue
 //    that the tilt axis was off by 180 degree.
 // 2. This function will update the .aln file with the new tilt axis,
-//    _CTF.txt file by setting the dfHand 1, the Imod .xf file
-//    because of the tilt axis change, and the aligned tilt series
-//    if -OutImod = 3 was used.
+//    _CTF.txt file by setting the dfHand -1 (z-axis to the electron
+//    source, see mFindCtf), the Imod .xf file because of the tilt
+//    axis change, and the aligned tilt series if -OutImod = 3 was
+//    used.
 //--------------------------------------------------------------------
 void CAreTomoMain::mRotateTiltAxis180(void)
 {
@@ -194,7 +195,7 @@ void CAreTomoMain::mRotateTiltAxis180(void)
 	//---------------------------
 	MD::CCtfResults* pCtfResults =
            MD::CCtfResults::GetInstance(m_iNthGpu);
-	pCtfResults->m_iDfHand = 1;
+	pCtfResults->m_iDfHand = -1;
 	//---------------------------
 	FindCtf::CSaveCtfResults saveCtfRes;
         saveCtfRes.DoFittings(m_iNthGpu);
@@ -349,27 +350,45 @@ void CAreTomoMain::mFindCtf(bool bRefine)
 		MAM::CAlignParam* pAlnParam = sGetAlignParam(m_iNthGpu);
 		float fTiltAxis = pAlnParam->GetTiltAxis(0);
 		//----------------------------------------------
-		// 1. We rotate tilt axis 180 degree only when
-		//    users allow. (pAtInput->m_afTiltAxis[1]
-		//    is 0 or positive)
+		// 1. m_iDfHand is the measured defocus handedness
+		//    h relative to the current tilt axis:
+		//    D = D_c + h * deltaZ * pix (CTiltInducedZ),
+		//    the same h as Relion-5's rlnTomoHand.
+		// 2. We use the right-hand coordinate system whose
+		//    z-axis points to the electron source. Since
+		//    underfocus increases along the beam, it has
+		//    the negative defocus handedness (h = -1):
+		//    positive tilt makes the particle with positive
+		//    deltaX more underfocused.
+		// 3. h = 1 means that the tilt axis is off by 180
+		//    degree. We rotate it only when users allow
+		//    (pAtInput->m_afTiltAxis[1] is 0 or positive)
+		//    and the alignment is saved afterwards (not
+		//    for -Cmd 3). Otherwise the tilt axis and the
+		//    measured h are kept.
 		//----------------------------------------------
+		CInput* pInput = CInput::GetInstance();
 		CAtInput* pAtInput = CAtInput::GetInstance();
-		if(pCtfResults->m_iDfHand == -1 &&
-		   pAtInput->m_afTiltAxis[1] >= 0)
-		{	fTiltAxis = mRotAxis180(fTiltAxis);
+		bool bRotate = (pCtfResults->m_iDfHand == 1) &&
+		   (pAtInput->m_afTiltAxis[1] >= 0) &&
+		   (pInput->m_iCmd != 3);
+		if(bRotate)
+		{	float fOldAxis = fTiltAxis;
+			fTiltAxis = mRotAxis180(fTiltAxis);
+			pCtfResults->m_iDfHand = -1;
+			printf("GPU %d: tilt axis rotated by 180 degree: "
+			   "%.2f -> %.2f\n", m_iNthGpu, fOldAxis, fTiltAxis);
 		}
 		pAlnParam->SetTiltAxisAll(fTiltAxis);
+		printf("GPU %d: dfHand %d at tilt axis %.2f\n\n",
+		   m_iNthGpu, pCtfResults->m_iDfHand, fTiltAxis);
 		//----------------------------------------------
-		// 1. Since we use the coordinate system whose
-		//    z-axis points to the electron source, it
-		//    has the positive defocus handedness.
-		// 2. Positive tilt makes the particle with
-		//    positive deltaX less defocused. This is
-		//    consistent with Alister's paper.
-		// 3. An image processing pipeline for electron
-		//    cryo-tomography in Relion-5.
+		// Save CTF results after the tilt axis is final:
+		// _CTF.txt column 8 is dfHand relative to the
+		// tilt axis in the .aln file.
 		//----------------------------------------------
-		pCtfResults->m_iDfHand = 1;
+		FindCtf::CSaveCtfResults saveCtfResults;
+		saveCtfResults.DoIt(m_iNthGpu);
 	}
 
 }

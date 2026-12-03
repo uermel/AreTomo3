@@ -6,6 +6,15 @@ using namespace McAreTomo::AreTomo::FindCtf;
 
 static float s_fD2R = 0.017453f;
 
+//--------------------------------------------------------------------
+// 1. Column 8 of _CTF.txt is the defocus handedness h relative to the
+//    tilt axis in the .aln file (D = D_c + h * deltaZ * pix, the same
+//    h as Relion-5's rlnTomoHand). -1: z-axis points to the electron
+//    source. CLoadCtfResults uses this tag to tell it from files of
+//    earlier versions.
+//--------------------------------------------------------------------
+const char* CSaveCtfResults::m_pcDfHandTag = "#8 - dfHand at .aln tilt axis";
+
 CSaveCtfResults::CSaveCtfResults(void)
 {
 }
@@ -83,7 +92,7 @@ void CSaveCtfResults::mSaveFittings(const char* pcCtfFile)
 	   "#6 - cross correlation; "
 	   "#7 - spacing (in Angstroms) up to which CTF rings were "
 	   "fit successfully; "
-	   "#8 - dfHand\n");
+	   "%s (-1: z-axis to electron source)\n", m_pcDfHandTag);
 	for(int i=0; i<pCtfResults->m_iNumImgs; i++)
 	{	fprintf(pFile, "%4d   %8.2f  %8.2f  %8.2f  %9.4f  "
 		   "%8.4f  %8.4f  %3d\n", i+1,

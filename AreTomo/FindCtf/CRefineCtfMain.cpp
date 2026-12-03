@@ -62,10 +62,11 @@ void CRefineCtfMain::DoIt(int iNthGpu)
 	printf("GPU %d: %s\n\n", iNthGpu, pcMsg2);
 	mGenAvgSpects(0L, m_fTiltOffset, m_fBetaOffset);
 	mRefineCTF(0L);  // full-tilt range
-	//-----------------
-	CSaveCtfResults saveCtfResults;
-	saveCtfResults.DoIt(m_iNthGpu);
-	//-----------------
+	//-----------------------------------------------
+	// The CTF results are saved by the caller after
+	// the tilt axis and m_iDfHand have been finalized
+	// (CAreTomoMain::mFindCtf).
+	//-----------------------------------------------
 	MD::CCtfResults* pCtfRes = MD::CCtfResults::GetInstance(m_iNthGpu);
         pCtfRes->DisplayAll();
 	//-----------------
@@ -78,6 +79,13 @@ void CRefineCtfMain::DoIt(int iNthGpu)
 	pCtfRes->m_fBetaOffset = m_fBetaOffset;
 }
 
+//--------------------------------------------------------------------
+// 1. Measures the defocus handedness h relative to the current tilt
+//    axis: D = D_c + h * dZ * pix (see CTiltInducedZ). The tiles of
+//    each tilt image are rescaled to the central defocus under both
+//    hypotheses (CGenAvgSpectrum); the true h gives the sharper Thon
+//    rings and the higher CTF score.
+//--------------------------------------------------------------------
 void CRefineCtfMain::mFindHandedness(void)
 {
 	MD::CCtfResults* pCtfRes = MD::CCtfResults::GetInstance(m_iNthGpu);
@@ -99,6 +107,10 @@ void CRefineCtfMain::mFindHandedness(void)
 	//-----------------
 	if(fScore1 > fScore2) pCtfRes->m_iDfHand = 1;
 	else pCtfRes->m_iDfHand = -1;
+	printf("Defocus handedness (GPU %d): 1 score: %.5f; "
+	   "-1 score: %.5f\n", m_iNthGpu, fScore1, fScore2);
+	printf("   measured dfHand %d relative to the current "
+	   "tilt axis\n\n", pCtfRes->m_iDfHand);
 }
 
 void CRefineCtfMain::mRefineOffset(float fStep, int iNumSteps, bool bBeta)

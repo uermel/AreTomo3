@@ -122,10 +122,17 @@ void CGenAvgSpectrum::mScaleTile(int iTile, float* gfScaled)
 	float fCentZ = pTile->GetCentZ();
 	float fPixSize = pTile->GetPixSize();
 	//-------------------------------------
-	// This depends on defocus handedness
+	// 1. Tile defocus under the handedness hypothesis
+	//    m_iHandedness = h: D' = D_c + h * dZ * pix
+	//    (dZ: tilt-induced z of the tile, CTiltInducedZ).
+	// 2. Thon rings of defocus D sit at k ~ 1/sqrt(D)
+	//    (Cs neglected). GScaleSpect2D moves a ring from
+	//    k to k * fScale, so the tile's rings line up
+	//    with those of D_c for fScale = sqrt(D' / D_c).
+	//    Only the true h then gives a sharp average.
 	//-------------------------------------
 	float fTileDF = m_fCentDF + fCentZ * fPixSize * m_iHandedness;
-	float fScale = sqrtf(m_fCentDF / fTileDF);
+	float fScale = sqrtf(fTileDF / m_fCentDF);
 	//---------------------------
 	int* piTileSize = pTile->GetSize();
 	int iTileSize = piTileSize[0] * piTileSize[1];

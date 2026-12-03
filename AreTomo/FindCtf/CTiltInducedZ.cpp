@@ -48,6 +48,11 @@ float CTiltInducedZ::DoIt(float fDeltaX, float fDeltaY)
 	// rotation of positive fRotX always induced negative deltaZ.
 	// 2) (fRotX, fRotZ) is with respect to the tilt axis corrected 
 	// coordinate system of which y-axis is the tilt axis.
+	// 3) The defocus at deltaZ is D = D_c + h * deltaZ * pix with
+	// h the defocus handedness (CCtfResults::m_iDfHand), the same
+	// h as RELION's rlnTomoHand. Underfocus increases along the
+	// beam, so h = -1 when z points to the electron source and
+	// h = 1 when z points to the detector.
 	//--------------------------------------------------------------
 	float fDeltaZ = -fRotX * m_fTanAlpha 
 	   + fRotY * m_fTanBeta * m_fCosTilt;

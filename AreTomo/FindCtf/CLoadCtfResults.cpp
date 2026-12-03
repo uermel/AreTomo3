@@ -1,6 +1,7 @@
 #include "CFindCtfInc.h"
 #include <stdio.h>
 #include <memory.h>
+#include <string.h>
 
 using namespace McAreTomo::AreTomo::FindCtf;
 
@@ -65,6 +66,7 @@ bool CLoadCtfResults::mLoadFittings(const char* pcCtfFile)
 	int iMinIdx = 1000000;
 	char acLine[512] = {'\0'};
 	int iDfHand = 0;
+	bool bHandAtAln = false; // column 8 as written by CSaveCtfResults
 	//-----------------
 	const char* pcFormat7 = "%d %f %f %f %f %f %f";
 	const char* pcFormat8 = "%d %f %f %f %f %f %f %d";
@@ -72,7 +74,12 @@ bool CLoadCtfResults::mLoadFittings(const char* pcCtfFile)
 	{	memset(acLine, 0, sizeof(acLine));
 		char* pcRet = fgets(acLine, 512, pFile);
 		if(pcRet == 0L) continue;
-		if(acLine[0] == '#') continue;
+		if(acLine[0] == '#')
+		{	if(strstr(acLine, CSaveCtfResults::m_pcDfHandTag) != 0L)
+			{	bHandAtAln = true;
+			}
+			continue;
+		}
 		//----------------
 		int j = iNumReads * iNumCols;
 		int iItems = sscanf(&acLine[1], pcFormat8,
@@ -103,8 +110,24 @@ bool CLoadCtfResults::mLoadFittings(const char* pcCtfFile)
 			pCtfResults->SetScore(iTilt, pfRes[j+4]);
 			pCtfResults->SetCtfRes(iTilt, pfRes[j+5]);
 		}
-		if(iDfHand == 0) pCtfResults->m_iDfHand = 1;
-		else pCtfResults->m_iDfHand = iDfHand;
+		//-------------------------------------------
+		// 1. Column 8 is dfHand relative to the .aln
+		//    tilt axis (CSaveCtfResults).
+		// 2. Earlier versions wrote the hand test
+		//    result before the 180-degree rotation of
+		//    the tilt axis, with the opposite sign.
+		//    With the default -TiltAxis their .aln has
+		//    dfHand -1 (z-axis to the electron source),
+		//    which is assumed for these files.
+		//-------------------------------------------
+		if(bHandAtAln && (iDfHand == 1 || iDfHand == -1))
+		{	pCtfResults->m_iDfHand = iDfHand;
+		}
+		else 
+		{	pCtfResults->m_iDfHand = -1;
+			printf("GPU %d: _CTF.txt of an earlier version, "
+			   "dfHand -1 is assumed.\n\n", m_iNthGpu);
+		}
 		m_bLoaded = true;
 		//pCtfResults->DisplayAll();
 	}

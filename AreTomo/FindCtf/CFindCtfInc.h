@@ -944,6 +944,7 @@ public:
 	static void GenFileName(int iNthGpu, bool bInDir, char* pcCtfFile);
 	void DoIt(int iNthGpu);
 	void DoFittings(int iNthGpu);
+	static const char* m_pcDfHandTag; // header text of column 8
 private:
 	void mSaveImages(const char* pcCtfFile);
 	void mSaveFittings(const char* pcCtfFile);

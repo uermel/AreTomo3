@@ -52,7 +52,7 @@ void CCtfResults::Replace(int iNthGpu, CCtfResults* pInstance)
 
 CCtfResults::CCtfResults(void)
 {
-	m_iDfHand = 1;
+	m_iDfHand = -1; // z-axis to the electron source
 	m_iNumImgs = 0;
 	m_ppCtfParams = 0L;
 	m_ppfSpects = 0L;
